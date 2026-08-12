@@ -2,6 +2,10 @@ node_modules/
 dist/
 release/
 install/
+install-cli/
+
+# Bundled Claude Code CLI (large generated dependency)
+bundle/
 .env
 .env.local
 *.log

@@ -32,14 +32,32 @@ export class ClaudeManager extends EventEmitter {
   private jobCounter = 0;
 
   private findClaude(): string {
-    const candidates = [
+    const candidates: string[] = [];
+
+    // 1) Claude Code CLI bundled with the app (packaged install)
+    if (process.resourcesPath) {
+      candidates.push(path.join(process.resourcesPath, 'claude-cli', 'claude.exe'));
+    }
+
+    // 2) Bundled CLI in the dev bundle folder
+    candidates.push(
+      path.join(
+        path.resolve(__dirname, '..', '..'),
+        'bundle', 'claude-cli', 'node_modules',
+        '@anthropic-ai', 'claude-code', 'bin', 'claude.exe'
+      )
+    );
+
+    // 3) Common npm global locations
+    candidates.push(
       path.join(os.homedir(), 'AppData', 'Roaming', 'npm', 'claude.cmd'),
       path.join(os.homedir(), 'AppData', 'Roaming', 'npm', 'claude.exe'),
       path.join(os.homedir(), 'AppData', 'Roaming', 'npm', 'node_modules', '.bin', 'claude.cmd'),
       path.join(os.homedir(), '.npm-global', 'bin', 'claude'),
       '/usr/local/bin/claude',
       '/usr/bin/claude',
-    ];
+    );
+
     for (const c of candidates) {
       if (fs.existsSync(c)) return c;
     }
@@ -80,6 +98,10 @@ export class ClaudeManager extends EventEmitter {
       '--permission-mode', permMode,
     ];
 
+    // Native .exe spawns directly (handles spaces in install path);
+    // .cmd/.bat and bare 'claude' need a shell.
+    const needsShell = !/\.exe$/i.test(claudePath);
+
     const child = spawn(claudePath, args, {
       cwd: projectDir,
       env: {
@@ -92,7 +114,7 @@ export class ClaudeManager extends EventEmitter {
         CLAUDE_CODE_MAX_CONTEXT_TOKENS: '1000000',
       },
       windowsHide: true,
-      shell: true,
+      shell: needsShell,
     }) as unknown as ChildProcess;
 
     child.stdin?.write(JSON.stringify({

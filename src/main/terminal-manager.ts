@@ -13,6 +13,20 @@ interface TerminalInstance {
 function buildPath(originalPath: string): string {
   const extraPaths: string[] = [];
 
+  // Bundled Claude Code CLI (packaged install: resources/claude-cli/claude.exe)
+  if (process.resourcesPath) {
+    extraPaths.push(path.join(process.resourcesPath, 'claude-cli'));
+  }
+
+  // Bundled CLI in the dev bundle folder
+  extraPaths.push(
+    path.join(
+      path.resolve(__dirname, '..', '..'),
+      'bundle', 'claude-cli', 'node_modules',
+      '@anthropic-ai', 'claude-code', 'bin'
+    )
+  );
+
   // Common npm global bin locations
   const home = os.homedir();
   extraPaths.push(path.join(home, 'AppData', 'Roaming', 'npm'));   // Windows npm global

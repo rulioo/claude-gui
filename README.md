@@ -76,26 +76,41 @@ node launch.js
 # 编译 main / preload / renderer
 npm run build
 
-# 生成 Windows NSIS 安装包（输出到 install/ 目录）
+# 标准版：不包含 Claude CLI（输出到 install/ 目录）
 npx electron-builder --win nsis
+
+# 完整版：随包附带 Claude Code CLI（输出到 install-cli/ 目录）
+npx electron-builder --win nsis --config electron-builder.cli.yml
 ```
 
 构建产物：
 
 ```
-install/
+install/                      标准版
 ├── Claude GUI Setup 0.0.1.exe   ← 安装包（新机器可直接安装）
 └── win-unpacked/                 ← 免安装绿色版
+
+install-cli/                  完整版（内置 Claude Code CLI，claude.exe 位于
+└── Claude GUI Setup 0.0.1.exe   resources/claude-cli/，应用自动优先使用）
 ```
 
 ## 安装与使用
 
-1. 将 `install/Claude GUI Setup 0.0.1.exe` 拷贝到目标机器
+1. 将对应的 `Claude GUI Setup 0.0.1.exe` 拷贝到目标机器
 2. 双击运行，按向导选择安装目录，完成后自动创建桌面 / 开始菜单快捷方式
 3. 首次运行如出现 **Windows SmartScreen 警告**（应用未签名），点击「更多信息 → 仍要运行」
 
-> **注意**：安装包不包含 Claude Code CLI。在目标机器上使用聊天功能前，请先安装
-> `@anthropic-ai/claude-code` 并确保 `claude` 命令可用。
+两种安装包的区别：
+
+| | 标准版 `install/` | 完整版 `install-cli/` |
+|---|---|---|
+| 内置 Claude Code CLI | ❌ 需另行安装 | ✅ 已内置（含 cli.exe） |
+| 聊天功能依赖 | 目标机器需安装 `@anthropic-ai/claude-code` | 开箱即用 |
+| 安装包大小 | ~74 MB | ~136 MB |
+
+> **注意（完整版）**：CLI 已随包内置，但首次使用仍需在目标机器上登录授权
+> （在终端中运行 `claude` 或通过聊天触发认证流程，输入 API Key 或登录账号）。
+> 标准版则需先安装 `@anthropic-ai/claude-code` 并确保 `claude` 命令可用。
 
 ## 常用命令
 
@@ -104,7 +119,8 @@ install/
 | `npm run dev` | 开发模式（热更新） |
 | `node launch.js` | 一键构建 + 启动 |
 | `npm run build` | 编译主进程 + 渲染进程 |
-| `npx electron-builder --win nsis` | 打包 Windows 安装包 |
+| `npx electron-builder --win nsis` | 打包标准版 Windows 安装包（install/） |
+| `npx electron-builder --win nsis --config electron-builder.cli.yml` | 打包内置 Claude CLI 的完整版（install-cli/） |
 
 ## 常见问题
 

@@ -1,0 +1,20 @@
+# electron-builder config for the "with bundled Claude Code CLI" build.
+# Produces a self-contained installer in install-cli/ that also ships claude.exe.
+appId: com.claude-gui.app
+productName: Claude GUI
+files:
+  - dist/**/*
+  - package.json
+extraResources:
+  - from: bundle/claude-cli/node_modules/@anthropic-ai/claude-code/bin
+    to: claude-cli
+directories:
+  output: install-cli
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Claude GUI
