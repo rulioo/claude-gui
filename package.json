@@ -23,10 +23,17 @@
       "package.json"
     ],
     "directories": {
-      "output": "release"
+      "output": "install"
     },
     "win": {
       "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Claude GUI"
     },
     "mac": {
       "target": "dmg"
