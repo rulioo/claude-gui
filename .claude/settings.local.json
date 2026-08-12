@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install *)",
+      "Bash(ELECTRON_MIRROR=\"https://npmmirror.com/mirrors/electron/\" npm install)",
+      "Bash(npx tsc *)",
+      "Bash(npx vite *)",
+      "Bash(npx electron *)",
+      "Bash(cmd /c start.bat)",
+      "Bash(cmd.exe /c \"start.bat\")",
+      "Bash(\"E:/cc/claude-gui/node_modules/.bin/electron.cmd\" \"E:/cc/claude-gui\")",
+      "Bash(kill %1)",
+      "Bash(./node_modules/.bin/tsc.cmd -p tsconfig.main.json)",
+      "Bash(./node_modules/.bin/tsc.cmd -p tsconfig.preload.json)",
+      "Bash(./node_modules/.bin/electron.cmd .)",
+      "Bash(node -e \"console.log\\(require\\('./package.json'\\).main\\)\")",
+      "Bash(npx @electron/rebuild)",
+      "Bash(npm uninstall *)",
+      "Bash(where claude *)",
+      "Read(//c/Users/Administrator/AppData/Roaming/npm/**)",
+      "Read(//c/Users/Administrator/AppData/Roaming/npm/node_modules/@anthropic-ai/claude-code/bin/**)",
+      "Bash(cmd.exe //c \".\\\\node_modules\\\\.bin\\\\electron.cmd . 2>&1 & echo ELECTRON_EXIT_CODE=%errorlevel%\")",
+      "Bash(cmd.exe //c \"where node\")",
+      "Bash(./node_modules/.bin/vite.cmd build *)",
+      "Bash(node launch.js)",
+      "Bash(node -e ' *)",
+      "Bash(dir *)",
+      "Bash(git init *)",
+      "Bash(git add *)"
+    ]
+  }
+}

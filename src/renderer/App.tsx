@@ -1,0 +1,212 @@
+import React, { useEffect, useCallback, useState, useRef } from 'react';
+import { useProjectStore } from './stores/projectStore';
+import { useFileStore } from './stores/fileStore';
+import Toolbar from './components/Toolbar/Toolbar';
+import ProjectPanel from './components/ProjectPanel/ProjectPanel';
+import FileExplorer from './components/FileExplorer/FileExplorer';
+import TerminalPanel from './components/TerminalPanel/TerminalPanel';
+import CodeViewer from './components/CodeViewer/CodeViewer';
+import ChatPanel from './components/ChatPanel/ChatPanel';
+
+type ActiveTab = 'chat' | 'terminal' | 'code';
+
+const MIN_PANEL = 180;
+const MAX_PANEL = 500;
+
+const App: React.FC = () => {
+  const { currentProject, loadProjects, projects } = useProjectStore();
+  const { loadDirectory, currentDir } = useFileStore();
+  const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
+  const [showProjectPanel, setShowProjectPanel] = useState(true);
+  const [showFileExplorer, setShowFileExplorer] = useState(true);
+
+  // Panel widths
+  const [projectPanelWidth, setProjectPanelWidth] = useState(280);
+  const [filePanelWidth, setFilePanelWidth] = useState(260);
+
+  // Drag state
+  const dragging = useRef<'project' | 'file' | null>(null);
+  const dragStartX = useRef(0);
+  const dragStartWidth = useRef(0);
+
+  useEffect(() => {
+    loadProjects();
+  }, []);
+
+  useEffect(() => {
+    if (currentProject) {
+      loadDirectory(currentProject.directory);
+    }
+  }, [currentProject?.id]);
+
+  // Mouse drag handlers
+  useEffect(() => {
+    const onMouseMove = (e: MouseEvent) => {
+      if (!dragging.current) return;
+      const dx = e.clientX - dragStartX.current;
+      let newWidth = dragStartWidth.current + dx;
+      newWidth = Math.max(MIN_PANEL, Math.min(MAX_PANEL, newWidth));
+
+      if (dragging.current === 'project') {
+        setProjectPanelWidth(newWidth);
+      } else if (dragging.current === 'file') {
+        setFilePanelWidth(newWidth);
+      }
+    };
+
+    const onMouseUp = () => {
+      dragging.current = null;
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    };
+
+    document.addEventListener('mousemove', onMouseMove);
+    document.addEventListener('mouseup', onMouseUp);
+    return () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+    };
+  }, []);
+
+  const startDrag = useCallback((which: 'project' | 'file', e: React.MouseEvent) => {
+    e.preventDefault();
+    dragging.current = which;
+    dragStartX.current = e.clientX;
+    dragStartWidth.current = which === 'project' ? projectPanelWidth : filePanelWidth;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+  }, [projectPanelWidth, filePanelWidth]);
+
+  const handleProjectSelect = useCallback((project: typeof projects[0]) => {
+    useProjectStore.getState().setCurrentProject(project);
+    useFileStore.getState().loadDirectory(project.directory);
+  }, []);
+
+  const handleFileSelect = useCallback((filePath: string) => {
+    useFileStore.getState().openFile(filePath);
+    setActiveTab('code');
+  }, []);
+
+  return (
+    <div className="app-container">
+      <Toolbar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        onToggleProjectPanel={() => setShowProjectPanel(!showProjectPanel)}
+        onToggleFileExplorer={() => setShowFileExplorer(!showFileExplorer)}
+        showProjectPanel={showProjectPanel}
+        showFileExplorer={showFileExplorer}
+      />
+      <div className="app-body">
+        {showProjectPanel && (
+          <>
+            <div className="panel sidebar-panel" style={{ width: projectPanelWidth, minWidth: projectPanelWidth, maxWidth: projectPanelWidth }}>
+              <ProjectPanel
+                projects={projects}
+                currentProject={currentProject}
+                onProjectSelect={handleProjectSelect}
+              />
+            </div>
+            <div
+              className="panel-resize-handle"
+              onMouseDown={(e) => startDrag('project', e)}
+            />
+          </>
+        )}
+
+        <div className="panel main-content">
+          <div className="main-content-inner">
+            {showFileExplorer && currentProject && (
+              <>
+                <div className="panel file-explorer-panel" style={{ width: filePanelWidth, minWidth: filePanelWidth, maxWidth: filePanelWidth }}>
+                  <FileExplorer
+                    directory={currentDir}
+                    onFileSelect={handleFileSelect}
+                    onRefresh={() => useFileStore.getState().refresh()}
+                  />
+                </div>
+                <div
+                  className="panel-resize-handle"
+                  onMouseDown={(e) => startDrag('file', e)}
+                />
+              </>
+            )}
+
+            <div className="panel content-panel">
+              {!currentProject ? (
+                <div className="welcome-screen">
+                  <div className="welcome-icon">🖥️</div>
+                  <h1>Claude GUI</h1>
+                  <p>通过图形界面使用 Claude Code 进行应用开发</p>
+                  <div className="welcome-features">
+                    <div className="feature-item">
+                      <span className="feature-icon">💬</span>
+                      <span>会话式聊天 - 直接与 Claude 对话</span>
+                    </div>
+                    <div className="feature-item">
+                      <span className="feature-icon">📁</span>
+                      <span>多项目管理</span>
+                    </div>
+                    <div className="feature-item">
+                      <span className="feature-icon">💻</span>
+                      <span>内置终端</span>
+                    </div>
+                    <div className="feature-item">
+                      <span className="feature-icon">📝</span>
+                      <span>代码查看编辑</span>
+                    </div>
+                  </div>
+                  <p className="welcome-hint">请从左侧面板选择或创建一个项目开始</p>
+                </div>
+              ) : (
+                <>
+                  <div className="content-tabs">
+                    <button
+                      className={`content-tab ${activeTab === 'chat' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('chat')}
+                    >
+                      💬 聊天
+                    </button>
+                    <button
+                      className={`content-tab ${activeTab === 'terminal' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('terminal')}
+                    >
+                      💻 终端
+                    </button>
+                    <button
+                      className={`content-tab ${activeTab === 'code' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('code')}
+                    >
+                      📝 代码
+                    </button>
+                  </div>
+
+                  <div className="content-tab-body">
+                    <div style={{ display: activeTab === 'chat' ? 'flex' : 'none', flex: 1, overflow: 'hidden', width: '100%' }}>
+                      <ChatPanel
+                        projectId={currentProject.id}
+                        projectDir={currentProject.directory}
+                      />
+                    </div>
+                    <div style={{ display: activeTab === 'terminal' ? 'flex' : 'none', flex: 1, overflow: 'hidden', width: '100%' }}>
+                      <TerminalPanel
+                        projectId={currentProject.id}
+                        projectDir={currentProject.directory}
+                        visible={activeTab === 'terminal'}
+                      />
+                    </div>
+                    <div style={{ display: activeTab === 'code' ? 'flex' : 'none', flex: 1, overflow: 'hidden', width: '100%' }}>
+                      <CodeViewer />
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
