@@ -20,6 +20,42 @@
   --scrollbar-thumb-hover: #4f4f4f;
   --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
   --font-mono: Consolas, 'Courier New', monospace;
+  /* Syntax highlighting (dark) */
+  --syn-keyword: #569cd6;
+  --syn-string: #ce9178;
+  --syn-comment: #6a9955;
+  --syn-number: #b5cea8;
+  --syn-tag: #569cd6;
+}
+
+/* ========== Light Theme ========== */
+:root[data-theme='light'] {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f3f3f3;
+  --bg-tertiary: #e8e8e8;
+  --bg-hover: #ececec;
+  --bg-active: #d8d8d8;
+  --border-color: #d5d5d5;
+  --text-primary: #1a1a1a;
+  --text-secondary: #505050;
+  --text-muted: #8a8a8a;
+  --accent-color: #0a6cd6;
+  --accent-hover: #0a84ff;
+  --danger-color: #d63447;
+  --danger-hover: #ff5c6a;
+  --success-color: #0d9e6e;
+  --warning-color: #b8860b;
+  --scrollbar-bg: #f0f0f0;
+  --scrollbar-thumb: #b8b8b8;
+  --scrollbar-thumb-hover: #9c9c9c;
+  --font-family: 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', Roboto, sans-serif;
+  --font-mono: Consolas, 'Courier New', 'Microsoft YaHei', monospace;
+  /* Syntax highlighting (light) */
+  --syn-keyword: #0a5db0;
+  --syn-string: #a3352e;
+  --syn-comment: #3a7d3f;
+  --syn-number: #177a4a;
+  --syn-tag: #0a5db0;
 }
 
 /* ========== Reset ========== */
@@ -1250,13 +1286,8 @@ html, body, #root {
   color: var(--text-secondary);
   font-size: 11px;
   font-family: var(--font-family);
-  cursor: pointer;
   text-align: center;
-}
-
-.toolbar-font-value:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  user-select: none;
 }
 
 /* ========== Terminal ========== */
@@ -1636,20 +1667,20 @@ html, body, #root {
 
 /* Syntax highlighting */
 .syn-keyword {
-  color: #569cd6;
+  color: var(--syn-keyword);
 }
 .syn-string {
-  color: #ce9178;
+  color: var(--syn-string);
 }
 .syn-comment {
-  color: #6a9955;
+  color: var(--syn-comment);
   font-style: italic;
 }
 .syn-number {
-  color: #b5cea8;
+  color: var(--syn-number);
 }
 .syn-tag {
-  color: #569cd6;
+  color: var(--syn-tag);
 }
 
 /* ========== Welcome Screen ========== */
