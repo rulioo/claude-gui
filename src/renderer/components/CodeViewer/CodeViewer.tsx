@@ -116,17 +116,17 @@ const CodeViewer: React.FC = () => {
     [handleSave, handleCancelEdit, editingFile]
   );
 
-  // Close the tab context menu on outside click / Escape / other right-click
+  // Close the tab context menu on outside click / Escape.
+  // NOTE: no window 'contextmenu' listener here — otherwise right-clicking
+  // another tab would instantly close the menu instead of moving it there.
   useEffect(() => {
     if (!tabMenu) return;
     const close = () => setTabMenu(null);
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTabMenu(null); };
     window.addEventListener('click', close);
-    window.addEventListener('contextmenu', close);
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('click', close);
-      window.removeEventListener('contextmenu', close);
       window.removeEventListener('keydown', onKey);
     };
   }, [tabMenu]);
@@ -216,6 +216,12 @@ const CodeViewer: React.FC = () => {
           style={{ left: tabMenu.x, top: tabMenu.y }}
         >
           <div className="tab-context-title">{getFileName(tabMenu.filePath)}</div>
+          <div
+            className="tab-context-item"
+            onClick={() => { closeFile(tabMenu.filePath); setTabMenu(null); }}
+          >
+            <span className="tab-context-icon">✕</span> 关闭
+          </div>
           <div
             className="tab-context-item"
             onClick={() => { closeAll(); setTabMenu(null); }}
