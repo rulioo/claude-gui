@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { playCompletionSound } from '../../utils/notify';
 
 // --- Types ---
 interface ChatBlock {
@@ -106,9 +107,13 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
   const [expandedTools, setExpandedTools] = useState<Set<string>>(new Set());
   const [showApproveAll, setShowApproveAll] = useState(false);
   const [modelInfo, setModelInfo] = useState<{ model: string; maxTokens: number }>({ model: '', maxTokens: 0 });
+  const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('claude_gui_sound') !== '0');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastProjectRef = useRef<string | null>(null);
+  const cancelledRef = useRef(false);
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
 
   // @-mention file picker
   const [mentionOpen, setMentionOpen] = useState(false);
@@ -291,6 +296,11 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
 
     const removeDone = window.api.claude.onDone((jobId, exitCode) => {
       if (jobId !== currentJobId) return;
+      const wasCancelled = cancelledRef.current;
+      cancelledRef.current = false;
+      if (!wasCancelled && soundEnabledRef.current) {
+        playCompletionSound();
+      }
       setRunning(false);
       setCurrentJobId(null);
       if (exitCode !== 0) {
@@ -402,6 +412,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
 
   const handleCancel = useCallback(() => {
     if (currentJobId) {
+      cancelledRef.current = true; // a manually-stopped job shouldn't chime
       window.api.claude.cancel(currentJobId);
       setRunning(false);
       setCurrentJobId(null);
@@ -602,6 +613,17 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
               onChange={(e) => setAutoConfirm(e.target.checked)}
             />
             <span className={`confirm-toggle-label ${autoConfirm ? 'active' : ''}`}>🤖 自动完成交互确认</span>
+          </label>
+          <label className="confirm-toggle" title="任务完成时播放提示音">
+            <input
+              type="checkbox"
+              checked={soundEnabled}
+              onChange={(e) => {
+                setSoundEnabled(e.target.checked);
+                localStorage.setItem('claude_gui_sound', e.target.checked ? '1' : '0');
+              }}
+            />
+            <span className={`confirm-toggle-label ${soundEnabled ? 'active' : ''}`}>🔔 提示音</span>
           </label>
           {autoConfirm && (
             <select
