@@ -1234,6 +1234,31 @@ html, body, #root {
   color: var(--text-muted);
 }
 
+.toolbar-font-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+.toolbar-font-value {
+  min-width: 44px;
+  padding: 4px 6px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: var(--font-family);
+  cursor: pointer;
+  text-align: center;
+}
+
+.toolbar-font-value:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
 /* ========== Terminal ========== */
 .terminal-panel {
   display: flex;
