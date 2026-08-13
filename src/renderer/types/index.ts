@@ -101,6 +101,7 @@ export interface WindowAPI {
   app: {
     getVersion: () => Promise<string>;
     getDataPath: () => Promise<string>;
+    setZoomFactor: (factor: number) => Promise<void>;
   };
 }
 

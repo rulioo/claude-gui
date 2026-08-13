@@ -198,6 +198,14 @@ function setupIPC(): void {
   ipcMain.handle('app:getDataPath', async () => {
     return app.getPath('userData');
   });
+
+  // Native page zoom (like Ctrl+/-): scales the whole renderer incl. toolbar
+  ipcMain.handle('app:setZoom', (_event, factor: number) => {
+    const wc = _event.sender;
+    if (wc && !wc.isDestroyed()) {
+      wc.setZoomFactor(Math.min(1.4, Math.max(0.8, factor)));
+    }
+  });
 }
 
 app.whenReady().then(() => {

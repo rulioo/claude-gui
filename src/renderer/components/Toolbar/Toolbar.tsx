@@ -30,9 +30,9 @@ const Toolbar: React.FC<ToolbarProps> = ({
     window.api.app.getVersion().then(setVersion);
   }, []);
 
-  // Apply UI zoom (scale the whole interface, layout reflows)
+  // Apply native page zoom (scales the whole renderer, incl. the toolbar)
   useEffect(() => {
-    (document.documentElement.style as any).zoom = String(fontScale);
+    window.api.app.setZoomFactor(fontScale);
     localStorage.setItem('claude_gui_font_scale', String(fontScale));
   }, [fontScale]);
 

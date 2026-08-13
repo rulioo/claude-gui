@@ -68,6 +68,7 @@ const fileAPI = {
 const appAPI = {
   getVersion: () => ipcRenderer.invoke('app:getVersion'),
   getDataPath: () => ipcRenderer.invoke('app:getDataPath'),
+  setZoomFactor: (factor: number) => ipcRenderer.invoke('app:setZoom', factor),
 };
 
 contextBridge.exposeInMainWorld('api', {
