@@ -86,14 +86,15 @@ const App: React.FC = () => {
 
   const handleFileSelect = useCallback((filePath: string) => {
     const ext = (filePath.split('.').pop() || '').toLowerCase();
+    const projectName = currentProject?.name;
     if (isImageFile('.' + ext)) {
       useFileStore.getState().openImage(filePath);
       setActiveTab('image');
     } else {
-      useFileStore.getState().openFile(filePath);
+      useFileStore.getState().openFile(filePath, projectName);
       setActiveTab('code');
     }
-  }, []);
+  }, [currentProject?.name]);
 
   return (
     <div className="app-container">

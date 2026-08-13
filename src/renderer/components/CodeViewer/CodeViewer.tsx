@@ -1,6 +1,12 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { useFileStore } from '../../stores/fileStore';
 
+interface TabMenuState {
+  x: number;
+  y: number;
+  filePath: string;
+}
+
 const LANGUAGE_MAP: Record<string, string> = {
   '.ts': 'typescript', '.tsx': 'typescript',
   '.js': 'javascript', '.jsx': 'javascript',
@@ -56,10 +62,14 @@ const highlightLine = (rawLine: string): string => {
 };
 
 const CodeViewer: React.FC = () => {
-  const { openFiles, activeFilePath, currentFile, setActiveFile, closeFile, saveFile, dirtyFiles, markDirty, markClean } =
-    useFileStore();
+  const {
+    openFiles, activeFilePath, currentFile, setActiveFile,
+    closeFile, closeAll, closeOthers, closeLeft, closeRight,
+    saveFile, dirtyFiles, markDirty, markClean, openFileProjects,
+  } = useFileStore();
   const [editingFile, setEditingFile] = useState<string | null>(null);
   const [editContent, setEditContent] = useState('');
+  const [tabMenu, setTabMenu] = useState<TabMenuState | null>(null);
 
   const activeFile = openFiles.find((f) => f.path === activeFilePath) || null;
 
@@ -105,6 +115,21 @@ const CodeViewer: React.FC = () => {
     },
     [handleSave, handleCancelEdit, editingFile]
   );
+
+  // Close the tab context menu on outside click / Escape / other right-click
+  useEffect(() => {
+    if (!tabMenu) return;
+    const close = () => setTabMenu(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setTabMenu(null); };
+    window.addEventListener('click', close);
+    window.addEventListener('contextmenu', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('click', close);
+      window.removeEventListener('contextmenu', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [tabMenu]);
 
   const getLanguage = (extension: string): string => {
     return LANGUAGE_MAP[extension] || 'plaintext';
@@ -154,15 +179,21 @@ const CodeViewer: React.FC = () => {
       <div className="code-tabs">
         {openFiles.map((file) => {
           const isDirty = dirtyFiles.has(file.path);
+          const project = openFileProjects[file.path];
           return (
             <div
               key={file.path}
               className={`code-tab ${file.path === activeFilePath ? 'active' : ''}`}
               onClick={() => setActiveFile(file.path)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setTabMenu({ x: e.clientX, y: e.clientY, filePath: file.path });
+              }}
             >
               <span className={`tab-name ${isDirty ? 'tab-dirty' : ''}`}>
                 {isDirty && <span className="dirty-star">●</span>}
                 {getFileName(file.path)}
+                {project && <span className="tab-project"> · {project}</span>}
               </span>
               <button
                 className="tab-close"
@@ -177,6 +208,40 @@ const CodeViewer: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Tab context menu */}
+      {tabMenu && (
+        <div
+          className="tab-context-menu"
+          style={{ left: tabMenu.x, top: tabMenu.y }}
+        >
+          <div className="tab-context-title">{getFileName(tabMenu.filePath)}</div>
+          <div
+            className="tab-context-item"
+            onClick={() => { closeAll(); setTabMenu(null); }}
+          >
+            <span className="tab-context-icon">🗑️</span> 全部关闭
+          </div>
+          <div
+            className="tab-context-item"
+            onClick={() => { closeOthers(tabMenu.filePath); setTabMenu(null); }}
+          >
+            <span className="tab-context-icon">🙈</span> 关闭其他
+          </div>
+          <div
+            className="tab-context-item"
+            onClick={() => { closeLeft(tabMenu.filePath); setTabMenu(null); }}
+          >
+            <span className="tab-context-icon">◀</span> 关闭左侧
+          </div>
+          <div
+            className="tab-context-item"
+            onClick={() => { closeRight(tabMenu.filePath); setTabMenu(null); }}
+          >
+            <span className="tab-context-icon">▶</span> 关闭右侧
+          </div>
+        </div>
+      )}
 
       {/* Editor / Viewer */}
       <div className="code-content" onKeyDown={handleKeyDown}>
