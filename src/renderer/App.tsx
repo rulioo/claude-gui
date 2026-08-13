@@ -7,8 +7,10 @@ import FileExplorer from './components/FileExplorer/FileExplorer';
 import TerminalPanel from './components/TerminalPanel/TerminalPanel';
 import CodeViewer from './components/CodeViewer/CodeViewer';
 import ChatPanel from './components/ChatPanel/ChatPanel';
+import ImageViewer from './components/ImageViewer/ImageViewer';
+import { isImageFile } from './types';
 
-type ActiveTab = 'chat' | 'terminal' | 'code';
+type ActiveTab = 'chat' | 'terminal' | 'code' | 'image';
 
 const MIN_PANEL = 180;
 const MAX_PANEL = 500;
@@ -83,8 +85,14 @@ const App: React.FC = () => {
   }, []);
 
   const handleFileSelect = useCallback((filePath: string) => {
-    useFileStore.getState().openFile(filePath);
-    setActiveTab('code');
+    const ext = (filePath.split('.').pop() || '').toLowerCase();
+    if (isImageFile('.' + ext)) {
+      useFileStore.getState().openImage(filePath);
+      setActiveTab('image');
+    } else {
+      useFileStore.getState().openFile(filePath);
+      setActiveTab('code');
+    }
   }, []);
 
   return (
@@ -179,6 +187,12 @@ const App: React.FC = () => {
                     >
                       📝 代码
                     </button>
+                    <button
+                      className={`content-tab ${activeTab === 'image' ? 'active' : ''}`}
+                      onClick={() => setActiveTab('image')}
+                    >
+                      🖼️ 图片
+                    </button>
                   </div>
 
                   <div className="content-tab-body">
@@ -197,6 +211,9 @@ const App: React.FC = () => {
                     </div>
                     <div style={{ display: activeTab === 'code' ? 'flex' : 'none', flex: 1, overflow: 'hidden', width: '100%' }}>
                       <CodeViewer />
+                    </div>
+                    <div style={{ display: activeTab === 'image' ? 'flex' : 'none', flex: 1, overflow: 'hidden', width: '100%' }}>
+                      <ImageViewer />
                     </div>
                   </div>
                 </>

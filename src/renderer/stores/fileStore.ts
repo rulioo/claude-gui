@@ -1,9 +1,10 @@
 import { create } from 'zustand';
-import type { FileEntry, FileContent } from '../types';
+import type { FileEntry, FileContent, ImageFileData } from '../types';
 
 interface FileStore {
   entries: FileEntry[];
   currentFile: FileContent | null;
+  currentImage: ImageFileData | null;
   currentDir: string;
   loading: boolean;
   error: string | null;
@@ -13,6 +14,7 @@ interface FileStore {
 
   loadDirectory: (dirPath: string) => Promise<void>;
   openFile: (filePath: string) => Promise<void>;
+  openImage: (filePath: string) => Promise<void>;
   closeFile: (filePath: string) => void;
   setActiveFile: (filePath: string | null) => void;
   saveFile: (filePath: string, content: string) => Promise<boolean>;
@@ -24,6 +26,7 @@ interface FileStore {
 export const useFileStore = create<FileStore>((set, get) => ({
   entries: [],
   currentFile: null,
+  currentImage: null,
   currentDir: '',
   loading: false,
   error: null,
@@ -42,11 +45,13 @@ export const useFileStore = create<FileStore>((set, get) => ({
   },
 
   openFile: async (filePath) => {
-    set({ loading: true, error: null });
+    // Do NOT toggle `loading` here: it drives the file-tree "加载中" state and
+    // would unmount/remount the whole tree, collapsing all expanded folders.
+    set({ error: null });
     try {
       const content = await window.api.file.read(filePath);
       if (!content) {
-        set({ loading: false, error: 'Failed to read file' });
+        set({ error: 'Failed to read file' });
         return;
       }
       const { openFiles } = get();
@@ -62,10 +67,20 @@ export const useFileStore = create<FileStore>((set, get) => ({
         openFiles: newOpenFiles,
         activeFilePath: filePath,
         currentFile: content,
-        loading: false,
       });
     } catch (err) {
-      set({ error: String(err), loading: false });
+      set({ error: String(err) });
+    }
+  },
+
+  openImage: async (filePath) => {
+    // Same as openFile: no `loading` toggle so the tree keeps its state.
+    set({ error: null });
+    try {
+      const image = await window.api.file.readImage(filePath);
+      set({ currentImage: image, currentFile: null });
+    } catch (err) {
+      set({ error: String(err) });
     }
   },
 

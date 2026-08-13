@@ -135,6 +135,10 @@ function setupIPC(): void {
     return fm.stat(filePath);
   });
 
+  ipcMain.handle('file:readImage', async (_event, filePath: string) => {
+    return fm.readImage(filePath);
+  });
+
   ipcMain.handle('file:createDir', async (_event, dirPath: string) => {
     return fm.createDirectory(dirPath);
   });

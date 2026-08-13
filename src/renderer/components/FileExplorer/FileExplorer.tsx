@@ -221,7 +221,7 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ onFileSelect, onRefresh }) 
       )}
 
       <div className="file-tree">
-        {loading ? (
+        {loading && entries.length === 0 ? (
           <div className="empty-state">加载中...</div>
         ) : error ? (
           <div className="empty-state error">{error}</div>

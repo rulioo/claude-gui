@@ -23,6 +23,32 @@ export interface FileContent {
   path: string;
   content: string;
   extension: string;
+  encoding?: string;
+  lineCount?: number;
+  size?: number;
+  createdAt?: string;
+  modifiedAt?: string;
+  isBinary?: boolean;
+}
+
+export interface ImageFileData {
+  path: string;
+  name: string;
+  extension: string;
+  mime: string;
+  dataUrl: string;
+  size: number;
+  createdAt: string;
+  modifiedAt: string;
+}
+
+export const IMAGE_EXTENSIONS = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp',
+  '.svg', '.ico', '.avif', '.tiff', '.tif',
+]);
+
+export function isImageFile(extension: string): boolean {
+  return IMAGE_EXTENSIONS.has(extension.toLowerCase());
 }
 
 export interface TerminalState {
@@ -54,9 +80,10 @@ export interface WindowAPI {
   file: {
     list: (dirPath: string) => Promise<FileEntry[]>;
     read: (filePath: string) => Promise<FileContent | null>;
+    readImage: (filePath: string) => Promise<ImageFileData | null>;
     write: (filePath: string, content: string) => Promise<boolean>;
     exists: (filePath: string) => Promise<boolean>;
-    stat: (filePath: string) => Promise<{ size: number; modifiedAt: string; isDirectory: boolean } | null>;
+    stat: (filePath: string) => Promise<{ size: number; modifiedAt: string; createdAt: string; isDirectory: boolean; extension: string } | null>;
     createDir: (dirPath: string) => Promise<boolean>;
     delete: (filePath: string) => Promise<boolean>;
     search: (rootDir: string, query: string, maxResults?: number) => Promise<string[]>;

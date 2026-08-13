@@ -15,7 +15,40 @@ export interface FileContent {
   path: string;
   content: string;
   extension: string;
+  encoding?: string;
+  lineCount?: number;
+  size?: number;
+  createdAt?: string;
+  modifiedAt?: string;
+  isBinary?: boolean;
 }
+
+export interface ImageFileData {
+  path: string;
+  name: string;
+  extension: string;
+  mime: string;
+  dataUrl: string;
+  size: number;
+  createdAt: string;
+  modifiedAt: string;
+}
+
+const IMAGE_MIME: Record<string, string> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.avif': 'image/avif',
+  '.tiff': 'image/tiff',
+  '.tif': 'image/tiff',
+};
+
+export const IMAGE_EXTENSIONS = new Set(Object.keys(IMAGE_MIME));
 
 export class FileManager {
   // Directories to exclude from listing
@@ -29,15 +62,33 @@ export class FileManager {
   // File extensions that are text-readable
   private textExtensions = new Set([
     '.txt', '.md', '.json', '.js', '.jsx', '.ts', '.tsx',
-    '.css', '.scss', '.less', '.html', '.htm', '.xml', '.svg',
+    '.css', '.scss', '.less', '.html', '.htm', '.xml',
     '.py', '.rb', '.go', '.rs', '.java', '.kt', '.swift',
     '.c', '.cpp', '.h', '.hpp', '.cs', '.php',
-    '.sh', '.bash', '.zsh', '.fish', '.ps1',
+    '.sh', '.bash', '.zsh', '.fish', '.ps1', '.psm1', '.psd1',
     '.yml', '.yaml', '.toml', '.ini', '.cfg', '.conf',
     '.env', '.gitignore', '.dockerignore',
     '.vue', '.svelte', '.astro',
     '.graphql', '.gql', '.prisma',
     '.sql', '.r', '.m', '.mm',
+    // Data / logs / scripts
+    '.csv', '.tsv', '.log', '.jsonl', '.ndjson',
+    '.bat', '.cmd', '.bas', '.cls', '.vbs', '.inc', '.def',
+    '.properties', '.reg', '.htaccess', '.lock',
+    // Diff / patch
+    '.diff', '.patch',
+    // Build / config
+    '.dockerfile', '.makefile', '.mk', '.cmake', '.gradle',
+    '.csproj', '.sln', '.vcxproj', '.editorconfig',
+    '.eslintrc', '.prettierrc', '.babelrc',
+    // Template / markup
+    '.hbs', '.ejs', '.pug', '.jade', '.coffee',
+    '.wxml', '.wxss', '.wxs', '.njk',
+    // Scripting / other languages
+    '.lua', '.pl', '.pm', '.tcl', '.awk', '.groovy',
+    '.scala', '.clj', '.ex', '.exs', '.erl', '.hrl',
+    '.hs', '.ml', '.tex', '.bib', '.rst', '.adoc', '.org',
+    '.asm', '.s', '.v', '.vhdl', '.ahk', '.r',
   ]);
 
   async listDirectory(dirPath: string): Promise<FileEntry[]> {
@@ -88,30 +139,76 @@ export class FileManager {
     try {
       const extension = path.extname(filePath).toLowerCase();
       const stat = fs.statSync(filePath);
+      const size = stat.size;
 
       // Limit file size to 1MB for reading
-      if (stat.size > 1024 * 1024) {
+      if (size > 1024 * 1024) {
         return {
           path: filePath,
-          content: `[File too large: ${(stat.size / 1024).toFixed(1)} KB]`,
+          content: `[File too large: ${(size / 1024).toFixed(1)} KB]`,
           extension,
+          size,
+          createdAt: stat.birthtime.toISOString(),
+          modifiedAt: stat.mtime.toISOString(),
+          isBinary: false,
         };
       }
 
-      // Check if it's a text file
-      if (this.isTextFile(extension)) {
-        const content = fs.readFileSync(filePath, 'utf-8');
-        return { path: filePath, content, extension };
+      const buf = fs.readFileSync(filePath);
+
+      // Text? (extension whitelist OR content has no NUL bytes)
+      if (this.looksLikeText(extension, buf)) {
+        const { encoding, text } = this.decodeText(buf);
+        return {
+          path: filePath,
+          content: text,
+          extension,
+          encoding,
+          lineCount: text.split('\n').length,
+          size,
+          createdAt: stat.birthtime.toISOString(),
+          modifiedAt: stat.mtime.toISOString(),
+          isBinary: false,
+        };
       }
 
       return {
         path: filePath,
         content: `[Binary file: ${extension || 'no extension'}]`,
         extension,
+        size,
+        createdAt: stat.birthtime.toISOString(),
+        modifiedAt: stat.mtime.toISOString(),
+        isBinary: true,
       };
     } catch (error) {
       console.error('Failed to read file:', error);
       return null;
+    }
+  }
+
+  /** True when the extension is known-text OR the head of the buffer has no NUL bytes */
+  private looksLikeText(extension: string, buf: Buffer): boolean {
+    if (this.textExtensions.has(extension)) return true;
+    const head = buf.subarray(0, Math.min(buf.length, 8192));
+    return !head.includes(0);
+  }
+
+  /** Detect encoding (UTF-8 / UTF-8 BOM / GBK / other) and decode to a JS string */
+  private decodeText(buf: Buffer): { encoding: string; text: string } {
+    if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+      return { encoding: 'UTF-8 (BOM)', text: buf.subarray(3).toString('utf8') };
+    }
+    try {
+      new TextDecoder('utf-8', { fatal: true }).decode(buf);
+      return { encoding: 'UTF-8', text: buf.toString('utf8') };
+    } catch {
+      try {
+        const text = new TextDecoder('gbk').decode(buf);
+        return { encoding: 'GBK', text };
+      } catch {
+        return { encoding: '其他', text: buf.toString('latin1') };
+      }
     }
   }
 
@@ -129,15 +226,40 @@ export class FileManager {
     return fs.existsSync(filePath);
   }
 
-  async stat(filePath: string): Promise<{ size: number; modifiedAt: string; isDirectory: boolean } | null> {
+  async stat(filePath: string): Promise<{ size: number; modifiedAt: string; createdAt: string; isDirectory: boolean; extension: string } | null> {
     try {
       const s = fs.statSync(filePath);
       return {
         size: s.size,
         modifiedAt: s.mtime.toISOString(),
+        createdAt: s.birthtime.toISOString(),
         isDirectory: s.isDirectory(),
+        extension: path.extname(filePath).toLowerCase(),
       };
     } catch {
+      return null;
+    }
+  }
+
+  /** Read an image file into a data URL plus metadata */
+  async readImage(filePath: string): Promise<ImageFileData | null> {
+    try {
+      const extension = path.extname(filePath).toLowerCase();
+      const mime = IMAGE_MIME[extension] || 'application/octet-stream';
+      const buf = fs.readFileSync(filePath);
+      const stat = fs.statSync(filePath);
+      return {
+        path: filePath,
+        name: path.basename(filePath),
+        extension,
+        mime,
+        dataUrl: `data:${mime};base64,${buf.toString('base64')}`,
+        size: stat.size,
+        createdAt: stat.birthtime.toISOString(),
+        modifiedAt: stat.mtime.toISOString(),
+      };
+    } catch (error) {
+      console.error('Failed to read image:', error);
       return null;
     }
   }

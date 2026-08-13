@@ -115,6 +115,14 @@ const CodeViewer: React.FC = () => {
     return parts[parts.length - 1] || filePath;
   };
 
+  const formatDate = (iso?: string): string => {
+    if (!iso) return '未知';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '未知';
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
   const renderCodeLines = () => {
     const lines = activeFile.content.split('\n');
     return lines.map((line, i) => (
@@ -175,11 +183,29 @@ const CodeViewer: React.FC = () => {
         {activeFile ? (
           <>
             <div className="code-toolbar">
-              <span className="code-file-info">
+              <span
+                className="code-file-info"
+                title={
+                  `路径: ${activeFile.path}\n` +
+                  `创建: ${formatDate(activeFile.createdAt)}\n` +
+                  `更新: ${formatDate(activeFile.modifiedAt)}\n` +
+                  `编码: ${activeFile.encoding || '未知'}\n` +
+                  `大小: ${activeFile.size ?? 0} B`
+                }
+              >
                 {getFileName(activeFile.path)} ({getLanguage(activeFile.extension)})
                 {dirtyFiles.has(activeFile.path) && (
                   <span className="unsaved-badge"> 未保存</span>
                 )}
+                {!activeFile.isBinary && activeFile.encoding && (
+                  <span className="file-meta"> · {activeFile.encoding}</span>
+                )}
+                {!activeFile.isBinary && activeFile.lineCount ? (
+                  <span className="file-meta"> · {activeFile.lineCount} 行</span>
+                ) : null}
+                {activeFile.size ? (
+                  <span className="file-meta"> · {(activeFile.size / 1024).toFixed(1)} KB</span>
+                ) : null}
               </span>
               <div className="code-actions">
                 {editingFile === activeFile.path ? (
