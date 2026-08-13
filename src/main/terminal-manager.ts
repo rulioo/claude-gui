@@ -72,6 +72,11 @@ export class TerminalManager extends EventEmitter {
       TERM: 'xterm-256color',
       COLORTERM: 'truecolor',
       PATH: buildPath(process.env.PATH || ''),
+      // Force UTF-8 output from Python and other tools on Chinese-locale Windows
+      PYTHONUTF8: '1',
+      PYTHONIOENCODING: 'utf-8',
+      LANG: 'en_US.UTF-8',
+      LC_ALL: 'en_US.UTF-8',
     };
 
     const child = spawn(shell, shellArgs, {

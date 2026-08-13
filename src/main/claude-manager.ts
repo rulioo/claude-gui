@@ -109,6 +109,13 @@ export class ClaudeManager extends EventEmitter {
         NO_COLOR: '1',
         TERM: 'dumb',
         PATH: process.env.PATH || '',
+        // Force UTF-8 output from claude's subprocesses.
+        // On Chinese-locale Windows, Python/other tools otherwise emit GBK,
+        // which claude decodes as UTF-8 and the chat shows mojibake.
+        PYTHONUTF8: '1',
+        PYTHONIOENCODING: 'utf-8',
+        LANG: 'en_US.UTF-8',
+        LC_ALL: 'en_US.UTF-8',
         // Suppress unknown model warning and set 1M context window
         CLAUDE_CODE_DISABLE_UNKNOWN_MODEL_WINDOW_ENFORCEMENT: '1',
         CLAUDE_CODE_MAX_CONTEXT_TOKENS: '1000000',
