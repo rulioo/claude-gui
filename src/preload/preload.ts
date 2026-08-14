@@ -54,6 +54,7 @@ const fileAPI = {
   list: (dirPath: string) => ipcRenderer.invoke('file:list', dirPath),
   read: (filePath: string) => ipcRenderer.invoke('file:read', filePath),
   readImage: (filePath: string) => ipcRenderer.invoke('file:readImage', filePath),
+  uploadSelected: (projectDir: string) => ipcRenderer.invoke('file:uploadSelected', projectDir),
   write: (filePath: string, content: string) => ipcRenderer.invoke('file:write', filePath, content),
   exists: (filePath: string) => ipcRenderer.invoke('file:exists', filePath),
   stat: (filePath: string) => ipcRenderer.invoke('file:stat', filePath),

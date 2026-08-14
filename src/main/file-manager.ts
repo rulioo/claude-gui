@@ -241,6 +241,39 @@ export class FileManager {
     }
   }
 
+  /**
+   * Copy selected files into a per-upload temporary directory inside the
+   * project (hidden dot-dir, so it won't clutter the file tree). Returns the
+   * new names + paths so they can be passed to Claude as @-mentions.
+   */
+  async uploadFiles(projectDir: string, sourcePaths: string[]): Promise<{ name: string; path: string }[]> {
+    const results: { name: string; path: string }[] = [];
+    if (!projectDir || sourcePaths.length === 0) return results;
+    try {
+      const sessionDir = path.join(projectDir, '.claude-gui-uploads', `upload-${Date.now()}`);
+      fs.mkdirSync(sessionDir, { recursive: true });
+      for (const src of sourcePaths) {
+        const name = path.basename(src);
+        const ext = path.extname(name);
+        const base = path.basename(name, ext);
+        let dest = path.join(sessionDir, name);
+        let i = 1;
+        while (fs.existsSync(dest)) {
+          dest = path.join(sessionDir, `${base}_${i++}${ext}`);
+        }
+        try {
+          fs.copyFileSync(src, dest);
+          results.push({ name: path.basename(dest), path: dest });
+        } catch (err) {
+          console.error('Failed to copy upload:', err);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to create upload dir:', err);
+    }
+    return results;
+  }
+
   /** Read an image file into a data URL plus metadata */
   async readImage(filePath: string): Promise<ImageFileData | null> {
     try {

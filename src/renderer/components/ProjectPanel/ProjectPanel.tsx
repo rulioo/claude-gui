@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useProjectStore } from '../../stores/projectStore';
+import { useUiStore } from '../../stores/uiStore';
 import ProjectCreateDialog from './ProjectCreateDialog';
 import type { Project } from '../../types';
 
@@ -21,6 +22,15 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
     y: number;
   } | null>(null);
   const { deleteProject } = useProjectStore();
+  const { runningProjectId, unreadProjects } = useUiStore();
+
+  const handleSelect = useCallback(
+    (project: Project) => {
+      useUiStore.getState().clearUnread(project.id);
+      onProjectSelect(project);
+    },
+    [onProjectSelect]
+  );
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent, projectId: string) => {
@@ -74,30 +84,44 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
             <p className="hint">点击"+ 新建"创建一个项目</p>
           </div>
         ) : (
-          projects.map((project) => (
-            <div
-              key={project.id}
-              className={`project-item ${currentProject?.id === project.id ? 'active' : ''}`}
-              onClick={() => onProjectSelect(project)}
-              onContextMenu={(e) => handleContextMenu(e, project.id)}
-            >
-              <div className="project-item-icon">📁</div>
-              <div className="project-item-info">
-                <div className="project-item-name">{project.name}</div>
-                <div className="project-item-path" title={project.directory}>
-                  {project.directory}
-                </div>
-                <div className="project-item-meta">
-                  {project.description && (
-                    <span className="project-item-desc">{project.description}</span>
+          projects.map((project) => {
+            const isRunning = runningProjectId === project.id;
+            const isUnread = !isRunning && unreadProjects.has(project.id);
+            return (
+              <div
+                key={project.id}
+                className={`project-item ${currentProject?.id === project.id ? 'active' : ''} ${isRunning ? 'running' : ''}`}
+                onClick={() => handleSelect(project)}
+                onContextMenu={(e) => handleContextMenu(e, project.id)}
+              >
+                <div className="project-item-icon">
+                  📁
+                  {isRunning && (
+                    <span className="project-status running" title="任务进行中">
+                      <span className="status-spinner" />
+                    </span>
                   )}
-                  <span className="project-item-time">
-                    {formatDate(project.updatedAt)}
-                  </span>
+                  {isUnread && (
+                    <span className="project-status unread" title="有未读结果">●</span>
+                  )}
+                </div>
+                <div className="project-item-info">
+                  <div className="project-item-name">{project.name}</div>
+                  <div className="project-item-path" title={project.directory}>
+                    {project.directory}
+                  </div>
+                  <div className="project-item-meta">
+                    {project.description && (
+                      <span className="project-item-desc">{project.description}</span>
+                    )}
+                    <span className="project-item-time">
+                      {formatDate(project.updatedAt)}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
       </div>
 

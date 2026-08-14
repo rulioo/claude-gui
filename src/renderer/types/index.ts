@@ -31,6 +31,11 @@ export interface FileContent {
   isBinary?: boolean;
 }
 
+export interface UploadedFile {
+  name: string;
+  path: string;
+}
+
 export interface ImageFileData {
   path: string;
   name: string;
@@ -81,6 +86,7 @@ export interface WindowAPI {
     list: (dirPath: string) => Promise<FileEntry[]>;
     read: (filePath: string) => Promise<FileContent | null>;
     readImage: (filePath: string) => Promise<ImageFileData | null>;
+    uploadSelected: (projectDir: string) => Promise<UploadedFile[]>;
     write: (filePath: string, content: string) => Promise<boolean>;
     exists: (filePath: string) => Promise<boolean>;
     stat: (filePath: string) => Promise<{ size: number; modifiedAt: string; createdAt: string; isDirectory: boolean; extension: string } | null>;

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { playCompletionSound } from '../../utils/notify';
+import { useUiStore } from '../../stores/uiStore';
+import type { UploadedFile } from '../../types';
 
 // --- Types ---
 interface ChatBlock {
@@ -108,6 +110,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
   const [showApproveAll, setShowApproveAll] = useState(false);
   const [modelInfo, setModelInfo] = useState<{ model: string; maxTokens: number }>({ model: '', maxTokens: 0 });
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('claude_gui_sound') !== '0');
+  const [attachments, setAttachments] = useState<UploadedFile[]>([]);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastProjectRef = useRef<string | null>(null);
@@ -130,6 +133,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
     if (lastProjectRef.current && lastProjectRef.current !== projectId) {
       saveHistory(lastProjectRef.current, blocks);
       if (currentJobId) {
+        cancelledRef.current = true; // switched away → interrupted, no unread badge
         window.api.claude.cancel(currentJobId);
         setRunning(false);
         setCurrentJobId(null);
@@ -301,6 +305,10 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
       if (!wasCancelled && soundEnabledRef.current) {
         playCompletionSound();
       }
+      useUiStore.getState().setRunning(projectId, false);
+      if (!wasCancelled) {
+        useUiStore.getState().markUnread(projectId);
+      }
       setRunning(false);
       setCurrentJobId(null);
       if (exitCode !== 0) {
@@ -322,14 +330,28 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
     const text = input.trim();
     if (!text || !projectId || !projectDir || running) return;
 
+    // Append uploaded files as @-mentions (Claude Code reads these paths)
+    const attachNames = attachments.map((a) => a.name);
+    const mentionPart = attachments.length > 0
+      ? '\n\n' + attachments.map((a) => `@${a.path.replace(/\\/g, '/')}`).join(' ')
+      : '';
+    const fullPrompt = text + mentionPart;
+    const displayText = attachNames.length > 0
+      ? text + '\n\n[附件] ' + attachNames.join(', ')
+      : text;
+
     setShowApproveAll(false);
     setBlocks((prev) => [
       ...prev,
-      { id: nextId(), role: 'user', kind: 'text', content: text, timestamp: Date.now() },
+      { id: nextId(), role: 'user', kind: 'text', content: displayText, timestamp: Date.now() },
     ]);
     setInput('');
+    setAttachments([]);
     setRunning(true);
     // DON'T reset expandedTools — keep previous tool cards expanded
+
+    useUiStore.getState().setRunning(projectId, true);
+    useUiStore.getState().clearUnread(projectId);
 
     const history: Array<{ role: string; content: string }> = [];
     let currentText = '';
@@ -345,18 +367,19 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
 
     try {
       const jobId = await window.api.claude.run(
-        projectId, projectDir, text, history.slice(-6),
+        projectId, projectDir, fullPrompt, history.slice(-6),
         effectiveMode
       );
       setCurrentJobId(jobId);
     } catch (err) {
       setRunning(false);
+      useUiStore.getState().setRunning(projectId, false);
       setBlocks((prev) => [
         ...prev,
         { id: nextId(), role: 'system', kind: 'error', content: `启动失败: ${String(err)}`, timestamp: Date.now() },
       ]);
     }
-  }, [input, projectId, projectDir, running, blocks, effectiveMode]);
+  }, [input, projectId, projectDir, running, blocks, effectiveMode, attachments]);
 
   // Insert mention into input
   const insertMention = useCallback((filePath: string) => {
@@ -409,6 +432,22 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
 
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); }
   }, [handleSend, mentionOpen, mentionResults, mentionIndex, insertMention]);
+
+  const handleUpload = useCallback(async () => {
+    if (!projectDir) return;
+    try {
+      const files = await window.api.file.uploadSelected(projectDir);
+      if (files.length > 0) {
+        setAttachments((prev) => [...prev, ...files]);
+      }
+    } catch (err) {
+      alert(`上传失败: ${String(err)}`);
+    }
+  }, [projectDir]);
+
+  const removeAttachment = useCallback((filePath: string) => {
+    setAttachments((prev) => prev.filter((f) => f.path !== filePath));
+  }, []);
 
   const handleCancel = useCallback(() => {
     if (currentJobId) {
@@ -625,6 +664,14 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
             />
             <span className={`confirm-toggle-label ${soundEnabled ? 'active' : ''}`}>🔔 提示音</span>
           </label>
+          <button
+            className="btn btn-xs btn-secondary"
+            onClick={handleUpload}
+            title="上传附件（图片/文件，可多选）"
+            disabled={!ready || running}
+          >
+            📎 附件
+          </button>
           {autoConfirm && (
             <select
               className="auto-mode-select"
@@ -646,6 +693,26 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
             </button>
           )}
         </div>
+        {attachments.length > 0 && (
+          <div className="attachment-bar">
+            <span className="attachment-bar-title">📎 已选择附件：</span>
+            {attachments.map((a) => (
+              <div key={a.path} className="attachment-chip" title={a.path}>
+                <span className="attachment-icon">
+                  {/\.(png|jpe?g|gif|bmp|webp|svg|ico)$/i.test(a.name) ? '🖼️' : '📄'}
+                </span>
+                <span className="attachment-name">{a.name}</span>
+                <button
+                  className="attachment-remove"
+                  onClick={() => removeAttachment(a.path)}
+                  title="移除"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="chat-input-row">
           <div className="chat-input-wrap">
             <textarea

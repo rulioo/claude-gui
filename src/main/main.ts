@@ -139,6 +139,15 @@ function setupIPC(): void {
     return fm.readImage(filePath);
   });
 
+  ipcMain.handle('file:uploadSelected', async (_event, projectDir: string) => {
+    const result = await dialog.showOpenDialog(mainWindow!, {
+      properties: ['openFile', 'multiSelections'],
+      title: '选择要上传的文件',
+    });
+    if (result.canceled || result.filePaths.length === 0) return [];
+    return fm.uploadFiles(projectDir, result.filePaths);
+  });
+
   ipcMain.handle('file:createDir', async (_event, dirPath: string) => {
     return fm.createDirectory(dirPath);
   });
