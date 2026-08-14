@@ -666,14 +666,6 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
             />
             <span className={`confirm-toggle-label ${soundEnabled ? 'active' : ''}`}>🔔 提示音</span>
           </label>
-          <button
-            className="btn btn-xs btn-secondary"
-            onClick={handleUpload}
-            title="上传附件（图片/文件，可多选）"
-            disabled={!ready || running}
-          >
-            📎 附件
-          </button>
           {autoConfirm && (
             <select
               className="auto-mode-select"
@@ -694,6 +686,14 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
               🗑️ 清除记录
             </button>
           )}
+          <button
+            className="btn btn-xs btn-secondary"
+            onClick={handleUpload}
+            title="上传附件（图片/文件，可多选）"
+            disabled={!ready || running}
+          >
+            📎
+          </button>
         </div>
         {attachments.length > 0 && (
           <div className="attachment-bar">
