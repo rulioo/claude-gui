@@ -1802,6 +1802,23 @@ html, body, #root {
   margin-bottom: 16px;
 }
 
+.welcome-icon.claude-icon {
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(217, 119, 87, 0.1);
+  box-shadow: 0 0 40px rgba(217, 119, 87, 0.25);
+  animation: claude-glow 3s ease-in-out infinite;
+}
+
+@keyframes claude-glow {
+  0%, 100% { box-shadow: 0 0 32px rgba(217, 119, 87, 0.2); }
+  50% { box-shadow: 0 0 52px rgba(217, 119, 87, 0.4); }
+}
+
 .welcome-screen h1 {
   font-size: 28px;
   font-weight: 300;
