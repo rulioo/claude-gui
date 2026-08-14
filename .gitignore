@@ -17,3 +17,6 @@ Thumbs.db
 
 # Windows shortcuts
 *.lnk
+
+# CLI 版打包产物
+install-cli-1.0/
