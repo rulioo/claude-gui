@@ -8,6 +8,7 @@ import TerminalPanel from './components/TerminalPanel/TerminalPanel';
 import CodeViewer from './components/CodeViewer/CodeViewer';
 import ChatPanel from './components/ChatPanel/ChatPanel';
 import ImageViewer from './components/ImageViewer/ImageViewer';
+import { useUiStore } from './stores/uiStore';
 import { isImageFile } from './types';
 
 type ActiveTab = 'chat' | 'terminal' | 'code' | 'image';
@@ -80,6 +81,20 @@ const App: React.FC = () => {
   }, [projectPanelWidth, filePanelWidth]);
 
   const handleProjectSelect = useCallback((project: typeof projects[0]) => {
+    const ui = useUiStore.getState();
+    const current = useProjectStore.getState().currentProject;
+
+    // Only one project runs at a time: warn before leaving a project with an
+    // in-flight Claude job (switching cancels that job).
+    if (ui.runningProjectId && current && current.id !== project.id) {
+      const ok = confirm(
+        `项目「${current.name}」有任务正在运行。\n` +
+        '切换项目将取消该任务。确定要切换吗？'
+      );
+      if (!ok) return;
+    }
+
+    ui.clearUnread(project.id);
     useProjectStore.getState().setCurrentProject(project);
     useFileStore.getState().loadDirectory(project.directory);
   }, []);
@@ -105,6 +120,7 @@ const App: React.FC = () => {
         onToggleFileExplorer={() => setShowFileExplorer(!showFileExplorer)}
         showProjectPanel={showProjectPanel}
         showFileExplorer={showFileExplorer}
+        currentProjectName={currentProject?.name}
       />
       <div className="app-body">
         {showProjectPanel && (

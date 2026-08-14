@@ -9,6 +9,7 @@ interface ToolbarProps {
   onToggleFileExplorer: () => void;
   showProjectPanel: boolean;
   showFileExplorer: boolean;
+  currentProjectName?: string;
 }
 
 const Toolbar: React.FC<ToolbarProps> = ({
@@ -16,6 +17,7 @@ const Toolbar: React.FC<ToolbarProps> = ({
   onToggleFileExplorer,
   showProjectPanel,
   showFileExplorer,
+  currentProjectName,
 }) => {
   const [version, setVersion] = useState('');
   const [fontScale, setFontScale] = useState(() => {
@@ -52,9 +54,13 @@ const Toolbar: React.FC<ToolbarProps> = ({
         <button
           className={`toolbar-btn ${showProjectPanel ? 'active' : ''}`}
           onClick={onToggleProjectPanel}
-          title="切换项目面板"
+          title={showProjectPanel ? '隐藏项目列表' : '显示项目列表'}
         >
-          📁 项目
+          📁 {showProjectPanel ? (
+            '项目'
+          ) : (
+            <span className="toolbar-project-name">{currentProjectName || '选择项目'}</span>
+          )}
         </button>
         <button
           className={`toolbar-btn ${showFileExplorer ? 'active' : ''}`}

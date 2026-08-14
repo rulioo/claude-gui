@@ -223,6 +223,15 @@ html, body, #root {
   color: var(--text-secondary);
 }
 
+.toolbar-project-name {
+  display: inline-block;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
 .toolbar-btn,
 .mode-btn {
   background: none;
