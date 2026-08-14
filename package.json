@@ -20,13 +20,15 @@
     "productName": "Claude GUI",
     "files": [
       "dist/**/*",
+      "assets/**/*",
       "package.json"
     ],
     "directories": {
       "output": "install"
     },
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "assets/icon.png"
     },
     "nsis": {
       "oneClick": false,

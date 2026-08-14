@@ -4,6 +4,7 @@ appId: com.claude-gui.app
 productName: Claude GUI
 files:
   - dist/**/*
+  - assets/**/*
   - package.json
 extraResources:
   - from: bundle/claude-cli/node_modules/@anthropic-ai/claude-code/bin
@@ -12,6 +13,7 @@ directories:
   output: install-cli
 win:
   target: nsis
+  icon: assets/icon.png
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

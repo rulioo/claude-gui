@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { playCompletionSound } from '../../utils/notify';
 import { useUiStore } from '../../stores/uiStore';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
+import ClaudeLogo from '../ClaudeLogo';
 import type { UploadedFile } from '../../types';
 
 // --- Types ---
@@ -624,7 +625,9 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
       <div className="chat-messages">
         {blocks.length === 0 ? (
           <div className="chat-empty">
-            <div className="chat-empty-icon">💬</div>
+            <div className="chat-empty-icon">
+              <ClaudeLogo size={56} />
+            </div>
             <h3>Claude Chat</h3>
             <p>在下方输入消息，直接与 Claude 对话</p>
             <p className="chat-hint">Claude 自动读取/编辑项目文件、执行命令</p>
@@ -663,17 +666,6 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
             />
             <span className={`confirm-toggle-label ${autoConfirm ? 'active' : ''}`}>🤖 自动确认</span>
           </label>
-          <label className="confirm-toggle" title="任务完成时播放提示音">
-            <input
-              type="checkbox"
-              checked={soundEnabled}
-              onChange={(e) => {
-                setSoundEnabled(e.target.checked);
-                localStorage.setItem('claude_gui_sound', e.target.checked ? '1' : '0');
-              }}
-            />
-            <span className={`confirm-toggle-label ${soundEnabled ? 'active' : ''}`}>🔔 提示音</span>
-          </label>
           {autoConfirm && (
             <select
               className="auto-mode-select"
@@ -694,6 +686,17 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
               🗑️ 清除记录
             </button>
           )}
+          <label className="confirm-toggle" title="任务完成时播放提示音">
+            <input
+              type="checkbox"
+              checked={soundEnabled}
+              onChange={(e) => {
+                setSoundEnabled(e.target.checked);
+                localStorage.setItem('claude_gui_sound', e.target.checked ? '1' : '0');
+              }}
+            />
+            <span className={`confirm-toggle-label ${soundEnabled ? 'active' : ''}`}>🔔 提示音</span>
+          </label>
         </div>
         {attachments.length > 0 && (
           <div className="attachment-bar">

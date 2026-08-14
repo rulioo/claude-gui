@@ -10,6 +10,7 @@ import ChatPanel from './components/ChatPanel/ChatPanel';
 import ImageViewer from './components/ImageViewer/ImageViewer';
 import ConfirmDialog from './components/ConfirmDialog/ConfirmDialog';
 import ThemedAlert from './components/ConfirmDialog/ThemedAlert';
+import ClaudeLogo from './components/ClaudeLogo';
 import { useUiStore } from './stores/uiStore';
 import { isImageFile } from './types';
 
@@ -17,30 +18,6 @@ type ActiveTab = 'chat' | 'terminal' | 'code' | 'image';
 
 const MIN_PANEL = 180;
 const MAX_PANEL = 500;
-
-/** Claude / Anthropic-style starburst logo */
-const ClaudeLogo: React.FC<{ size?: number }> = ({ size = 60 }) => {
-  const rays = Array.from({ length: 12 }, (_, i) => i * 30);
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-label="Claude Code">
-      <g transform="translate(24 24)">
-        {rays.map((deg) => (
-          <rect
-            key={deg}
-            x="-1.6"
-            y="-22"
-            width="3.2"
-            height="22"
-            rx="1.4"
-            fill="#d97757"
-            transform={`rotate(${deg})`}
-          />
-        ))}
-        <circle r="4.4" fill="#d97757" />
-      </g>
-    </svg>
-  );
-};
 
 const App: React.FC = () => {
   const { currentProject, loadProjects, projects } = useProjectStore();
