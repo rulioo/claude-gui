@@ -12,10 +12,11 @@ interface TreeNodeProps {
   entry: FileEntry;
   depth: number;
   onFileSelect: (filePath: string) => void;
+  onNodeContextMenu: (e: React.MouseEvent, entry: FileEntry) => void;
   activeFilePath: string | null;
 }
 
-const TreeNode: React.FC<TreeNodeProps> = ({ entry, depth, onFileSelect, activeFilePath }) => {
+const TreeNode: React.FC<TreeNodeProps> = ({ entry, depth, onFileSelect, onNodeContextMenu, activeFilePath }) => {
   const [expanded, setExpanded] = useState(depth < 1);
   const [children, setChildren] = useState<FileEntry[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,6 +76,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ entry, depth, onFileSelect, activeF
             onFileSelect(entry.path);
           }
         }}
+        onContextMenu={(e) => onNodeContextMenu(e, entry)}
       >
         <span className="tree-node-icon">
           {entry.type === 'directory' && (
@@ -97,6 +99,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({ entry, depth, onFileSelect, activeF
                 entry={child}
                 depth={depth + 1}
                 onFileSelect={onFileSelect}
+                onNodeContextMenu={onNodeContextMenu}
                 activeFilePath={activeFilePath}
               />
             ))
@@ -115,7 +118,21 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ onFileSelect, onRefresh }) 
   const { entries, loading, error, activeFilePath, currentDir } = useFileStore();
   const [creating, setCreating] = useState(false);
   const [newFileName, setNewFileName] = useState('');
+  const [contextMenu, setContextMenu] = useState<{
+    x: number;
+    y: number;
+    path: string;
+    isDir: boolean;
+  } | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const handleNodeContextMenu = useCallback(
+    (e: React.MouseEvent, entry: FileEntry) => {
+      e.preventDefault();
+      setContextMenu({ x: e.clientX, y: e.clientY, path: entry.path, isDir: entry.type === 'directory' });
+    },
+    []
+  );
 
   // Focus the input when creating mode activates
   useEffect(() => {
@@ -236,11 +253,52 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ onFileSelect, onRefresh }) 
               entry={entry}
               depth={0}
               onFileSelect={onFileSelect}
+              onNodeContextMenu={handleNodeContextMenu}
               activeFilePath={activeFilePath}
             />
           ))
         )}
       </div>
+
+      {contextMenu && (
+        <>
+          <div
+            className="context-menu-overlay"
+            onClick={() => setContextMenu(null)}
+          />
+          <div
+            className="context-menu"
+            style={{ left: contextMenu.x, top: contextMenu.y }}
+          >
+            <button
+              className="context-menu-item"
+              onClick={() => {
+                const p = contextMenu.path;
+                setContextMenu(null);
+                if (contextMenu.isDir) {
+                  window.api.file.openExternal(p);
+                } else {
+                  window.api.file.showInFolder(p);
+                }
+              }}
+            >
+              📂 打开所在目录
+            </button>
+            {!contextMenu.isDir && (
+              <button
+                className="context-menu-item"
+                onClick={() => {
+                  const p = contextMenu.path;
+                  setContextMenu(null);
+                  window.api.file.openExternal(p);
+                }}
+              >
+                💻 打开文件
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 };
