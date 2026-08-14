@@ -103,8 +103,15 @@ const TerminalPanel: React.FC<TerminalPanelProps> = ({ projectId, projectDir, vi
       };
 
       term.onData((data) => {
-        window.api.terminal.write(terminalIdRef.current!, data);
+        // Windows shells (PowerShell / cmd) expect BS (\x08) for backspace,
+        // while xterm.js sends DEL (\x7f) by default — translate it so the
+        // Backspace key actually deletes the character before the cursor.
+        const translated = data.replace(/\x7f/g, '\x08');
+        window.api.terminal.write(terminalIdRef.current!, translated);
       });
+
+      // Make sure the terminal is focused so keyboard input works immediately
+      term.focus();
 
       // Welcome banner
       term.write('\x1b[1;36m╔════════════════════════════════════════╗\x1b[0m\r\n');
