@@ -647,13 +647,21 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
       {/* Input */}
       <div className="chat-input-area">
         <div className="chat-input-options">
-          <label className="confirm-toggle" title="自动完成交互确认">
+          <button
+            className="btn btn-xs btn-secondary"
+            onClick={handleUpload}
+            title="上传附件（图片/文件，可多选）"
+            disabled={!ready || running}
+          >
+            📎
+          </button>
+          <label className="confirm-toggle" title="自动确认交互">
             <input
               type="checkbox"
               checked={autoConfirm}
               onChange={(e) => setAutoConfirm(e.target.checked)}
             />
-            <span className={`confirm-toggle-label ${autoConfirm ? 'active' : ''}`}>🤖 自动完成交互确认</span>
+            <span className={`confirm-toggle-label ${autoConfirm ? 'active' : ''}`}>🤖 自动确认</span>
           </label>
           <label className="confirm-toggle" title="任务完成时播放提示音">
             <input
@@ -686,14 +694,6 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
               🗑️ 清除记录
             </button>
           )}
-          <button
-            className="btn btn-xs btn-secondary"
-            onClick={handleUpload}
-            title="上传附件（图片/文件，可多选）"
-            disabled={!ready || running}
-          >
-            📎
-          </button>
         </div>
         {attachments.length > 0 && (
           <div className="attachment-bar">

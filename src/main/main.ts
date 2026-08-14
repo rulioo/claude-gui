@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, shell } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
 import * as path from 'path';
 import { ProjectManager } from './project-manager';
 import { TerminalManager } from './terminal-manager';
@@ -41,6 +41,53 @@ function createWindow(): void {
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
+}
+
+function showAbout(): void {
+  dialog.showMessageBox(mainWindow!, {
+    type: 'info',
+    title: '关于',
+    message: 'Claude GUI',
+    detail:
+      `版本: ${app.getVersion()}\n` +
+      '开发者: ousir\n' +
+      '微信: rulioo52125\n' +
+      '\n基于 Claude Code 的图形界面应用开发工具',
+    buttons: ['确定'],
+  });
+}
+
+function setupMenu(): void {
+  const isMac = process.platform === 'darwin';
+  const template: Electron.MenuItemConstructorOptions[] = [
+    ...(isMac ? [{ role: 'appMenu' } as Electron.MenuItemConstructorOptions] : []),
+    { role: 'fileMenu' },
+    { role: 'editMenu' },
+    {
+      label: '视图',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
+    { role: 'windowMenu' },
+    {
+      label: '帮助',
+      submenu: [
+        { label: '关于 Claude GUI', click: showAbout },
+        { type: 'separator' },
+        {
+          label: 'GitHub 仓库',
+          click: () => shell.openExternal('https://github.com/rulioo/claude-gui'),
+        },
+      ],
+    },
+  ];
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
 }
 
 function setupIPC(): void {
@@ -224,6 +271,7 @@ app.whenReady().then(() => {
   fileManager = new FileManager();
   claudeManager = new ClaudeManager();
 
+  setupMenu();
   setupIPC();
   createWindow();
 
