@@ -89,7 +89,8 @@ export const useFileStore = create<FileStore>((set, get) => ({
     set({ error: null });
     try {
       const image = await window.api.file.readImage(filePath);
-      set({ currentImage: image, currentFile: null });
+      // Set activeFilePath too so the clicked image is highlighted in the tree.
+      set({ currentImage: image, currentFile: null, activeFilePath: filePath });
     } catch (err) {
       set({ error: String(err) });
     }
