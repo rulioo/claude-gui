@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useFileStore } from '../../stores/fileStore';
+import { useUiStore } from '../../stores/uiStore';
 import type { FileEntry } from '../../types';
 
 interface FileExplorerProps {
@@ -162,7 +163,7 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ onFileSelect, onRefresh }) 
     try {
       const exists = await window.api.file.exists(filePath);
       if (exists) {
-        alert(`文件 "${name}" 已存在`);
+        useUiStore.getState().showAlert(`文件 "${name}" 已存在`);
         return;
       }
       const ok = await window.api.file.write(filePath, '');
@@ -172,10 +173,10 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ onFileSelect, onRefresh }) 
         onRefresh();
         onFileSelect(filePath);
       } else {
-        alert('创建文件失败');
+        useUiStore.getState().showAlert('创建文件失败');
       }
     } catch (err) {
-      alert(`创建文件失败: ${String(err)}`);
+      useUiStore.getState().showAlert(`创建文件失败: ${String(err)}`);
     }
   }, [newFileName, currentDir, onRefresh, onFileSelect]);
 

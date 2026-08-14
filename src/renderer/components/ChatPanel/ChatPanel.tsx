@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { playCompletionSound } from '../../utils/notify';
 import { useUiStore } from '../../stores/uiStore';
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import type { UploadedFile } from '../../types';
 
 // --- Types ---
@@ -441,7 +442,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
         setAttachments((prev) => [...prev, ...files]);
       }
     } catch (err) {
-      alert(`上传失败: ${String(err)}`);
+      useUiStore.getState().showAlert(`上传失败: ${String(err)}`);
     }
   }, [projectDir]);
 
@@ -462,11 +463,12 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
     setShowApproveAll(false);
   }, []);
 
+  const [confirmClear, setConfirmClear] = useState(false);
+
   const handleClearHistory = useCallback(() => {
-    if (confirm('确定清除当前项目的聊天记录？')) {
-      setBlocks([]);
-      if (projectId) saveHistory(projectId, []);
-    }
+    setBlocks([]);
+    if (projectId) saveHistory(projectId, []);
+    setConfirmClear(false);
   }, [projectId]);
 
   const formatTime = (ts: number) =>
@@ -688,7 +690,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
             <button className="btn btn-danger btn-xs" onClick={handleCancel}>⏹ 停止</button>
           )}
           {blocks.length > 0 && (
-            <button className="btn btn-xs btn-secondary" onClick={handleClearHistory}>
+            <button className="btn btn-xs btn-secondary" onClick={() => setConfirmClear(true)}>
               🗑️ 清除记录
             </button>
           )}
@@ -744,6 +746,17 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
           </div>
         </div>
       </div>
+
+      {confirmClear && (
+        <ConfirmDialog
+          title="清除聊天记录"
+          message="确定清除当前项目的聊天记录？"
+          confirmText="清除"
+          danger
+          onConfirm={handleClearHistory}
+          onCancel={() => setConfirmClear(false)}
+        />
+      )}
     </div>
   );
 };

@@ -2,6 +2,7 @@ import React, { useState, useCallback } from 'react';
 import { useProjectStore } from '../../stores/projectStore';
 import { useUiStore } from '../../stores/uiStore';
 import ProjectCreateDialog from './ProjectCreateDialog';
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import type { Project } from '../../types';
 
 interface ProjectPanelProps {
@@ -23,6 +24,7 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
   } | null>(null);
   const { deleteProject } = useProjectStore();
   const { runningProjectId, unreadProjects } = useUiStore();
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const handleSelect = useCallback(
     (project: Project) => {
@@ -40,15 +42,11 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
     []
   );
 
-  const handleDelete = useCallback(
-    async (projectId: string) => {
-      setContextMenu(null);
-      if (confirm('确定要删除此项目吗？此操作不会删除项目文件。')) {
-        await deleteProject(projectId);
-      }
-    },
-    [deleteProject]
-  );
+  const handleDelete = useCallback(async (projectId: string) => {
+    setContextMenu(null);
+    await deleteProject(projectId);
+    setDeleteTarget(null);
+  }, [deleteProject]);
 
   const formatDate = (dateStr: string) => {
     try {
@@ -137,7 +135,10 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
           >
             <button
               className="context-menu-item danger"
-              onClick={() => handleDelete(contextMenu.projectId)}
+              onClick={() => {
+                setContextMenu(null);
+                setDeleteTarget(contextMenu.projectId);
+              }}
             >
               🗑️ 删除项目
             </button>
@@ -149,6 +150,17 @@ const ProjectPanel: React.FC<ProjectPanelProps> = ({
         <ProjectCreateDialog
           onClose={() => setShowCreateDialog(false)}
           onCreated={() => setShowCreateDialog(false)}
+        />
+      )}
+
+      {deleteTarget && (
+        <ConfirmDialog
+          title="删除项目"
+          message="确定要删除此项目吗？此操作不会删除项目文件。"
+          confirmText="删除"
+          danger
+          onConfirm={() => handleDelete(deleteTarget)}
+          onCancel={() => setDeleteTarget(null)}
         />
       )}
     </div>

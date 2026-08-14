@@ -8,6 +8,8 @@ import TerminalPanel from './components/TerminalPanel/TerminalPanel';
 import CodeViewer from './components/CodeViewer/CodeViewer';
 import ChatPanel from './components/ChatPanel/ChatPanel';
 import ImageViewer from './components/ImageViewer/ImageViewer';
+import ConfirmDialog from './components/ConfirmDialog/ConfirmDialog';
+import ThemedAlert from './components/ConfirmDialog/ThemedAlert';
 import { useUiStore } from './stores/uiStore';
 import { isImageFile } from './types';
 
@@ -80,24 +82,26 @@ const App: React.FC = () => {
     document.body.style.userSelect = 'none';
   }, [projectPanelWidth, filePanelWidth]);
 
+  const [pendingSwitch, setPendingSwitch] = useState<typeof projects[0] | null>(null);
+
+  const commitProject = useCallback((project: typeof projects[0]) => {
+    useUiStore.getState().clearUnread(project.id);
+    useProjectStore.getState().setCurrentProject(project);
+    useFileStore.getState().loadDirectory(project.directory);
+  }, []);
+
   const handleProjectSelect = useCallback((project: typeof projects[0]) => {
     const ui = useUiStore.getState();
     const current = useProjectStore.getState().currentProject;
 
     // Only one project runs at a time: warn before leaving a project with an
-    // in-flight Claude job (switching cancels that job).
+    // in-flight Claude job (switching cancels that job) via a themed dialog.
     if (ui.runningProjectId && current && current.id !== project.id) {
-      const ok = confirm(
-        `项目「${current.name}」有任务正在运行。\n` +
-        '切换项目将取消该任务。确定要切换吗？'
-      );
-      if (!ok) return;
+      setPendingSwitch(project);
+      return;
     }
-
-    ui.clearUnread(project.id);
-    useProjectStore.getState().setCurrentProject(project);
-    useFileStore.getState().loadDirectory(project.directory);
-  }, []);
+    commitProject(project);
+  }, [commitProject]);
 
   const handleFileSelect = useCallback((filePath: string) => {
     const ext = (filePath.split('.').pop() || '').toLowerCase();
@@ -239,6 +243,24 @@ const App: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {pendingSwitch && (
+        <ConfirmDialog
+          title="切换项目"
+          message={
+            `项目「${currentProject?.name || ''}」有任务正在运行。\n` +
+            '切换项目将取消该任务。确定要切换吗？'
+          }
+          confirmText="确定切换"
+          onConfirm={() => {
+            commitProject(pendingSwitch);
+            setPendingSwitch(null);
+          }}
+          onCancel={() => setPendingSwitch(null)}
+        />
+      )}
+
+      <ThemedAlert />
     </div>
   );
 };

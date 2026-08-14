@@ -710,9 +710,9 @@ html, body, #root {
   color: var(--text-muted);
 }
 
-/* White add-file button */
+/* Add-file button follows the current theme */
 .btn-add-file {
-  color: #ffffff !important;
+  color: var(--text-primary) !important;
 }
 
 .tree-loading,
