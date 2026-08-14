@@ -197,9 +197,11 @@ html, body, #root {
   padding: 0 12px;
   background: var(--bg-tertiary);
   border-bottom: 1px solid var(--border-color);
-  -webkit-app-region: drag;
   user-select: none;
 }
+
+/* No -webkit-app-region here: the window has a native frame (drag via the
+   OS title bar), and app-region areas are exempt from page zoom. */
 
 .toolbar-left,
 .toolbar-center,
@@ -207,14 +209,12 @@ html, body, #root {
   display: flex;
   align-items: center;
   gap: 4px;
-  -webkit-app-region: no-drag;
 }
 
 .toolbar-center {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  -webkit-app-region: drag;
 }
 
 .toolbar-title {
