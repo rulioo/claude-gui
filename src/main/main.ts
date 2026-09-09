@@ -1,5 +1,6 @@
-import { app, BrowserWindow, ipcMain, dialog, shell, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, shell, Menu, clipboard } from 'electron';
 import * as path from 'path';
+import * as fs from 'fs';
 import { ProjectManager } from './project-manager';
 import { TerminalManager } from './terminal-manager';
 import { FileManager } from './file-manager';
@@ -37,6 +38,28 @@ function createWindow(): void {
   } else {
     mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
   }
+
+  // Right-click inside an editable field (chat input, code editor) shows the
+  // native cut/copy/paste menu. Non-editable areas keep their custom menus
+  // (file explorer, code tabs, etc.).
+  mainWindow.webContents.on('context-menu', (_event, params) => {
+    if (!params.isEditable) return;
+    const f = params.editFlags;
+    const usable =
+      f.canUndo || f.canRedo || f.canCut || f.canCopy || f.canPaste || f.canSelectAll;
+    if (!usable) return;
+    const menu = Menu.buildFromTemplate([
+      { role: 'undo', label: '撤销', enabled: f.canUndo },
+      { role: 'redo', label: '重做', enabled: f.canRedo },
+      { type: 'separator' },
+      { role: 'cut', label: '剪切', enabled: f.canCut },
+      { role: 'copy', label: '复制', enabled: f.canCopy },
+      { role: 'paste', label: '粘贴', enabled: f.canPaste },
+      { type: 'separator' },
+      { role: 'selectAll', label: '全选', enabled: f.canSelectAll },
+    ]);
+    menu.popup({ window: mainWindow! });
+  });
 
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -260,6 +283,25 @@ function setupIPC(): void {
     const wc = _event.sender;
     if (wc && !wc.isDestroyed()) {
       wc.setZoomFactor(Math.min(1.4, Math.max(0.8, factor)));
+    }
+  });
+
+  // Copy text to the system clipboard from the main process — works regardless
+  // of renderer focus or secure-context availability of navigator.clipboard.
+  ipcMain.handle('app:writeClipboard', (_event, text: string) => {
+    clipboard.writeText(String(text ?? ''));
+  });
+
+  // Hand the renderer the bundled completion-sound wav as a data URL so it can
+  // be played with a plain <audio> element (no Web Audio decode, which has
+  // crashed some renderers). Resolved relative to the app root (works in dev
+  // and when packaged, where assets/* live inside the asar next to dist/).
+  ipcMain.handle('app:getCompletionSound', () => {
+    try {
+      const buf = fs.readFileSync(path.join(__dirname, '../../assets/Alarm05.wav'));
+      return `data:audio/wav;base64,${buf.toString('base64')}`;
+    } catch {
+      return null;
     }
   });
 }

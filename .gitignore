@@ -20,3 +20,6 @@ Thumbs.db
 
 # CLI 版打包产物
 install-cli-1.0/
+
+# Windows shell metadata
+desktop.ini

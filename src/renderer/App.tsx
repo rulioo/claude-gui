@@ -12,6 +12,7 @@ import ConfirmDialog from './components/ConfirmDialog/ConfirmDialog';
 import ThemedAlert from './components/ConfirmDialog/ThemedAlert';
 import ClaudeLogo from './components/ClaudeLogo';
 import { useUiStore } from './stores/uiStore';
+import { installActivityTracking } from './utils/activity';
 import { isImageFile } from './types';
 
 type ActiveTab = 'chat' | 'terminal' | 'code' | 'image';
@@ -37,6 +38,36 @@ const App: React.FC = () => {
 
   useEffect(() => {
     loadProjects();
+  }, []);
+
+  // Track user interaction app-wide so task-completion reminders can tell when
+  // the user has come back to the program.
+  useEffect(() => {
+    installActivityTracking();
+  }, []);
+
+  // Surface unexpected runtime errors as a themed dialog instead of a silent
+  // white screen, so problems are visible and reportable.
+  useEffect(() => {
+    let lastShown = 0;
+    const report = (text: string) => {
+      const now = Date.now();
+      if (now - lastShown > 4000) {
+        lastShown = now;
+        useUiStore.getState().showAlert(`发生错误: ${text}`);
+      }
+    };
+    const onError = (e: ErrorEvent) => report(e.message || '未知错误');
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const r = e.reason;
+      report(r && r.message ? r.message : String(r));
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
   }, []);
 
   useEffect(() => {

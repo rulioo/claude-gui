@@ -108,6 +108,8 @@ export interface WindowAPI {
     getVersion: () => Promise<string>;
     getDataPath: () => Promise<string>;
     setZoomFactor: (factor: number) => Promise<void>;
+    writeClipboard: (text: string) => Promise<void>;
+    getCompletionSound: () => Promise<string | null>;
   };
 }
 

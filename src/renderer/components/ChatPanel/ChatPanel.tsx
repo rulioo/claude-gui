@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { playCompletionSound } from '../../utils/notify';
+import { playCompletionSound, startIdleReminder, stopIdleReminder } from '../../utils/notify';
 import { useUiStore } from '../../stores/uiStore';
 import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 import ClaudeLogo from '../ClaudeLogo';
@@ -113,10 +113,12 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
   const [modelInfo, setModelInfo] = useState<{ model: string; maxTokens: number }>({ model: '', maxTokens: 0 });
   const [soundEnabled, setSoundEnabled] = useState(() => localStorage.getItem('claude_gui_sound') !== '0');
   const [attachments, setAttachments] = useState<UploadedFile[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const lastProjectRef = useRef<string | null>(null);
   const cancelledRef = useRef(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout>>();
   const soundEnabledRef = useRef(soundEnabled);
   useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);
 
@@ -130,6 +132,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
 
   // Load / persist history when project changes
   useEffect(() => {
+    stopIdleReminder(); // project switch aborts any pending reminder
     if (!projectId) return;
 
     if (lastProjectRef.current && lastProjectRef.current !== projectId) {
@@ -306,6 +309,8 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
       cancelledRef.current = false;
       if (!wasCancelled && soundEnabledRef.current) {
         playCompletionSound();
+        // If the user walks away, keep chinning every minute until they return.
+        startIdleReminder(60000);
       }
       useUiStore.getState().setRunning(projectId, false);
       if (!wasCancelled) {
@@ -331,6 +336,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
   const handleSend = useCallback(async () => {
     const text = input.trim();
     if (!text || !projectId || !projectDir || running) return;
+    stopIdleReminder(); // user is engaged again — no further reminders
 
     // Append uploaded files as @-mentions (Claude Code reads these paths)
     const attachNames = attachments.map((a) => a.name);
@@ -454,6 +460,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
   const handleCancel = useCallback(() => {
     if (currentJobId) {
       cancelledRef.current = true; // a manually-stopped job shouldn't chime
+      stopIdleReminder();
       window.api.claude.cancel(currentJobId);
       setRunning(false);
       setCurrentJobId(null);
@@ -475,6 +482,35 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
   const formatTime = (ts: number) =>
     new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
 
+  // Copy one chat utterance's content to the clipboard (via main process so it
+  // works regardless of renderer focus/secure-context rules).
+  const copyMessage = useCallback(async (id: string, text: string) => {
+    try {
+      await window.api.app.writeClipboard(text);
+      setCopiedId(id);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      useUiStore.getState().showAlert('复制失败: 剪贴板不可用');
+    }
+  }, []);
+
+  const renderCopyButton = (id: string, text: string) => (
+    <button
+      className={`msg-copy-btn ${copiedId === id ? 'copied' : ''}`}
+      onClick={() => copyMessage(id, text)}
+      title="复制到剪贴板"
+    >
+      {copiedId === id ? '✓ 已复制' : '📋 复制'}
+    </button>
+  );
+
+  // Stop any pending task-reminder chime and timers when the panel unmounts.
+  useEffect(() => () => {
+    stopIdleReminder();
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+  }, []);
+
   const ready = !!projectId && !!projectDir;
 
   // --- Render a block ---
@@ -494,7 +530,10 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
         <div key={block.id} className="chat-message user">
           <div className="chat-message-header">
             <span className="chat-message-role">👤 你</span>
-            <span className="chat-message-time">{time}</span>
+            <span className="chat-message-meta">
+              <span className="chat-message-time">{time}</span>
+              {renderCopyButton(block.id, block.content)}
+            </span>
           </div>
           <div className="chat-message-content">{block.content}</div>
         </div>
@@ -577,7 +616,10 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
         <div key={block.id} className="chat-message assistant">
           <div className="chat-message-header">
             <span className="chat-message-role">🤖 Claude</span>
-            <span className="chat-message-time">{time}</span>
+            <span className="chat-message-meta">
+              <span className="chat-message-time">{time}</span>
+              {renderCopyButton(block.id, textContent)}
+            </span>
           </div>
           <div className="chat-message-content">
             {textContent.split('\n').map((line, i) => (
@@ -691,8 +733,15 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ projectId, projectDir }) => {
               type="checkbox"
               checked={soundEnabled}
               onChange={(e) => {
-                setSoundEnabled(e.target.checked);
-                localStorage.setItem('claude_gui_sound', e.target.checked ? '1' : '0');
+                const on = e.target.checked;
+                setSoundEnabled(on);
+                localStorage.setItem('claude_gui_sound', on ? '1' : '0');
+                if (on) {
+                  // Preview so the user learns the chime while enabling it.
+                  playCompletionSound();
+                } else {
+                  stopIdleReminder();
+                }
               }}
             />
             <span className={`confirm-toggle-label ${soundEnabled ? 'active' : ''}`}>🔔 提示音</span>

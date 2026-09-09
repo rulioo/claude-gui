@@ -1,45 +1,78 @@
-// Synthesized notification sounds via Web Audio (no audio assets needed).
+// Task-completion sound. Plays the bundled wav (assets/Alarm05.wav), delivered
+// by main as a data URL and played through a plain <audio> element. Deliberately
+// avoids Web Audio's AudioContext/decodeAudioData, which crashed the renderer on
+// some machines (white screen) — an <audio> element is far more fault-tolerant.
+import { installActivityTracking, getLastActivity } from './activity';
 
-let audioCtx: AudioContext | null = null;
+let idleTimer: number | null = null;
+let soundUrl: string | null = null;
+let loadPromise: Promise<string | null> | null = null;
+let player: HTMLAudioElement | null = null;
 
-function getCtx(): AudioContext | null {
+function loadSoundUrl(): Promise<string | null> {
+  if (loadPromise) return loadPromise;
+  loadPromise = window.api.app
+    .getCompletionSound()
+    .then((url) => {
+      soundUrl = url;
+      return url;
+    })
+    .catch(() => null)
+    .finally(() => {
+      loadPromise = null;
+    });
+  return loadPromise;
+}
+
+function playOnce(): void {
+  if (!soundUrl) return;
   try {
-    if (!audioCtx) {
-      const Ctor = window.AudioContext || (window as any).webkitAudioContext;
-      if (!Ctor) return null;
-      audioCtx = new Ctor();
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => { /* ignore */ });
-    }
-    return audioCtx;
+    if (!player) player = new Audio(soundUrl);
+    player.pause();
+    player.currentTime = 0;
+    // No audio device / autoplay restriction → silently do nothing.
+    player.play().catch(() => { /* ignore */ });
   } catch {
-    return null;
+    /* ignore */
   }
 }
 
-function playTone(ctx: AudioContext, start: number, freq: number, dur: number, volume = 0.22): void {
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(volume, start + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(start);
-  osc.stop(start + dur + 0.05);
+/** Play the bundled alarm when a Claude task finishes. */
+export function playCompletionSound(): void {
+  if (soundUrl) {
+    playOnce();
+    return;
+  }
+  // First play triggers the one-time load, then plays.
+  loadSoundUrl().then((url) => {
+    if (url) playOnce();
+  });
 }
 
-/** Played when a Claude task finishes: a rising two-note "ta-da" chime. */
-export function playCompletionSound(): void {
-  const ctx = getCtx();
-  if (!ctx) return;
-  try {
-    const now = ctx.currentTime;
-    playTone(ctx, now, 783.99, 0.16, 0.18);        // G5
-    playTone(ctx, now + 0.13, 1046.5, 0.35, 0.22); // C6
-  } catch {
-    /* audio unavailable, ignore */
+/**
+ * Repeat the completion sound every `intervalMs` for as long as the user stays
+ * away. After the task finishes, if no user interaction is detected for a full
+ * interval, the sound plays again; it keeps re-playing every interval until the
+ * user interacts with the app (click / key / scroll / window focus), at which
+ * point the reminder cancels itself.
+ */
+export function startIdleReminder(intervalMs: number): void {
+  stopIdleReminder();
+  installActivityTracking();
+  const mark = Date.now(); // only activity AFTER the task finished counts
+  idleTimer = window.setInterval(() => {
+    if (getLastActivity() > mark) {
+      stopIdleReminder(); // user has taken over — stop reminding
+      return;
+    }
+    playCompletionSound();
+  }, intervalMs) as unknown as number;
+}
+
+/** Cancel any active idle reminder (new job starts, project switch, unmount). */
+export function stopIdleReminder(): void {
+  if (idleTimer !== null) {
+    clearInterval(idleTimer);
+    idleTimer = null;
   }
 }
